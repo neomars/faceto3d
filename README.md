@@ -13,6 +13,34 @@ avec [LAM](https://github.com/aigc3d/LAM).
 - `git`, `wget`, `build-essential`, [`uv`](https://docs.astral.sh/uv/)
 - Plusieurs Go d'espace disque
 
+### Exemple sous Ubuntu
+
+Paquets système (les bibliothèques `lib*` servent à Blender) :
+
+```bash
+sudo apt install git wget build-essential gcc-12 g++-12 libgl1 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3
+```
+
+`uv` :
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+CUDA Toolkit 12.1, sans toucher au pilote déjà installé :
+
+```bash
+wget https://developer.download.nvidia.com/compute/cuda/12.1.0/local_installers/cuda_12.1.0_530.30.02_linux.run
+```
+
+```bash
+sudo sh cuda_12.1.0_530.30.02_linux.run --silent --toolkit
+```
+
+```bash
+export PATH=/usr/local/cuda-12.1/bin:$PATH CUDA_HOME=/usr/local/cuda-12.1
+```
+
 ## Installation et lancement
 
 ```bash

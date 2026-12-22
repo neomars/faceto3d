@@ -25,6 +25,25 @@ case "$CUDA_VER" in
 esac
 TORCH_INDEX="https://download.pytorch.org/whl/$CU"
 
+# nvcc refuse un GCC trop récent : on se rabat sur une version plus ancienne.
+case "$CUDA_VER" in
+  11.8) GCC_MAX=11 ;;
+  12.[0-3]) GCC_MAX=12 ;;
+  12.[4-7]) GCC_MAX=13 ;;
+  *) GCC_MAX=14 ;;
+esac
+CC="${CC:-gcc}"
+if [ "$("$CC" -dumpversion | cut -d. -f1)" -gt "$GCC_MAX" ]; then
+  for v in $(seq "$GCC_MAX" -1 9); do
+    if command -v "gcc-$v" >/dev/null && command -v "g++-$v" >/dev/null; then
+      CC="gcc-$v"; CXX="g++-$v"; break
+    fi
+  done
+  [ "$CC" != gcc ] && [ "$("$CC" -dumpversion | cut -d. -f1)" -le "$GCC_MAX" ] \
+    || die "GCC trop récent pour CUDA $CUDA_VER : installez gcc-$GCC_MAX et g++-$GCC_MAX"
+fi
+export CC CXX="${CXX:-g++}"
+
 mkdir -p "$VENDOR"
 [ -d "$LAM/.git" ] || git clone https://github.com/aigc3d/LAM.git "$LAM"
 cd "$LAM"
