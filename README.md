@@ -73,3 +73,19 @@ ce n'est pas un maillage classique à importer directement dans Unity ou Unreal.
 - `WITH_EXPORT=1` télécharge des fichiers depuis le stockage des auteurs de LAM
   (aliyuncs.com) et Blender depuis blender.org.
 - N'utilisez que des photos de personnes consentantes.
+
+## Avatar parlant (pas encore scripté)
+
+Piste retenue : [OpenAvatarChat](https://github.com/HumanAIGC-Engineering/OpenAvatarChat)
+(`config/chat_with_lam.yaml`), qui anime le ZIP exporté par LAM à partir de l'audio
+avec [LAM_Audio2Expression](https://github.com/aigc3d/LAM_Audio2Expression).
+
+Points à régler, relevés dans le code et non testés :
+
+- Par défaut, le modèle de langage et la voix passent par le service cloud
+  DashScope (Alibaba) et demandent une clé API.
+- Pour le français : modèle local via Ollama, voix Edge TTS (service en ligne de
+  Microsoft). Le filtre de texte du module Edge TTS semble supprimer les accents.
+- La reconnaissance vocale par défaut (SenseVoiceSmall) ne couvre
+  probablement pas le français.
+- Les certificats HTTPS et l'avatar par défaut ne sont pas fournis par le dépôt.
