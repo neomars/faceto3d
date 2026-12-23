@@ -6,6 +6,8 @@ avec [LAM](https://github.com/aigc3d/LAM).
 > Essais : l'installation complète de LAM (CUDA 12.1, PyTorch, modules compilés) a abouti et l'interface démarre. Une incompatibilité
 > entre Gradio 3.44.3 et Starlette 1.x empêchait la page de s'afficher (« When localhost is not accessible… ») : le script garde
 > maintenant Starlette < 1.0. Il reste à vérifier la génération d'un avatar à partir d'une photo.
+>
+> Pour la conversation, voir [plus bas](#conversation-en-français-avec-lavatar).
 
 ## Prérequis
 
@@ -74,18 +76,60 @@ ce n'est pas un maillage classique à importer directement dans Unity ou Unreal.
   (aliyuncs.com) et Blender depuis blender.org.
 - N'utilisez que des photos de personnes consentantes.
 
-## Avatar parlant (pas encore scripté)
+## Conversation en français avec l'avatar
 
-Piste retenue : [OpenAvatarChat](https://github.com/HumanAIGC-Engineering/OpenAvatarChat)
-(`config/chat_with_lam.yaml`), qui anime le ZIP exporté par LAM à partir de l'audio
-avec [LAM_Audio2Expression](https://github.com/aigc3d/LAM_Audio2Expression).
+[OpenAvatarChat](https://github.com/HumanAIGC-Engineering/OpenAvatarChat) écoute au
+micro, répond et anime l'avatar.
 
-Points à régler, relevés dans le code et non testés :
+| Rôle | Composant | Où |
+|---|---|---|
+| Écoute (français) | Whisper `small` | en local |
+| Réponse | Ollama, `qwen2.5:7b` | en local |
+| Voix | Edge TTS, `fr-FR-DeniseNeural` | **service en ligne de Microsoft** |
+| Animation du visage | LAM_Audio2Expression | en local |
 
-- Par défaut, le modèle de langage et la voix passent par le service cloud
-  DashScope (Alibaba) et demandent une clé API.
-- Pour le français : modèle local via Ollama, voix Edge TTS (service en ligne de
-  Microsoft). Le filtre de texte du module Edge TTS semble supprimer les accents.
-- La reconnaissance vocale par défaut (SenseVoiceSmall) ne couvre
-  probablement pas le français.
-- Les certificats HTTPS et l'avatar par défaut ne sont pas fournis par le dépôt.
+Le texte des réponses est envoyé à Microsoft pour produire la voix.
+
+### Prérequis en plus (Ubuntu)
+
+```bash
+sudo apt install git-lfs curl openssl ffmpeg libopus0
+```
+
+```bash
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+Il faut aussi `uv` (installé par `lancer.sh`, ou voir sa documentation) et un pilote NVIDIA récent (PyTorch CUDA 12.8).
+Le CUDA Toolkit n'est pas nécessaire pour cette partie.
+
+### Installation et lancement
+
+```bash
+bash scripts/setup_talk.sh
+```
+
+Avec un avatar d'exemple (LAM n'est pas nécessaire) :
+
+```bash
+bash scripts/run_talk.sh
+```
+
+Avec votre avatar, exporté par la première partie :
+
+```bash
+bash scripts/run_talk.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
+```
+
+Ouvrez https://localhost:8282, acceptez l'avertissement de certificat et autorisez le micro.
+
+Réglages possibles : `LLM_MODEL`, `ASR_MODEL` (à passer aux deux scripts) et `VOICE`.
+Si la mémoire GPU manque, essayez `LLM_MODEL=qwen2.5:3b`.
+
+### Ce qui a été testé, sans GPU
+
+Chargement des modules, démarrage du serveur, interface web et avatar d'exemple.
+**Non testés :** l'installation complète par les scripts, l'animation, la
+reconnaissance avec le vrai modèle Whisper, Ollama, Edge TTS et la mémoire
+nécessaire. Le modèle d'animation repose sur un encodeur audio anglais : la
+synchronisation des lèvres en français reste à juger.
