@@ -2,6 +2,7 @@
 # L'avatar lit en français le texte que vous tapez. Installe au premier lancement.
 # Usage : bash scripts/lecture.sh [ma_photo.jpg | mon_avatar.zip]
 # Avec une photo, l'avatar est créé à partir d'elle seule (voir creer_avatar.sh).
+# Sans argument : le dernier visage choisi. La page permet aussi d'ajouter une photo et de choisir la voix.
 set -euo pipefail
 
 DIR="$(cd "$(dirname "$0")" && pwd)"

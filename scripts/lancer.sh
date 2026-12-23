@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Point d'entrée unique : vérifie la machine, installe ce qui manque, puis ouvre la page où taper un texte que l'avatar lit.
 #   bash scripts/lancer.sh ma_photo.jpg   avatar créé à partir de cette photo seule (sans vidéo)
-#   bash scripts/lancer.sh                avatar d'exemple (on peut aussi donner un ZIP d'avatar)
+#   bash scripts/lancer.sh                dernier visage choisi, sinon un exemple (ou donnez un ZIP d'avatar)
 #   bash scripts/lancer.sh --verifier     seulement vérifier et dire ce qui serait installé (rien n'est modifié)
 #   bash scripts/lancer.sh --installer    installer sans rien lancer
 #   bash scripts/lancer.sh --reinstaller  refaire l'installation de LAM même si elle est déjà faite

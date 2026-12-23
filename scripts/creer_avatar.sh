@@ -12,8 +12,11 @@ BLENDER="$VENDOR/blender-4.0.2-linux-x64/blender"
 [ -f "$1" ] || die "photo introuvable : $1"
 PHOTO="$(realpath "$1")"
 # Le nom du ZIP reprend celui de la photo (caractères simples) et l'empreinte de son contenu.
-name="$(basename "${PHOTO%.*}" | LC_ALL=C tr -c 'A-Za-z0-9_\n-' '_')"
-ZIP="$VENDOR/avatars/$name-$(sha1sum "$PHOTO" | cut -c1-8).zip"
+stem="$(basename "${PHOTO%.*}")"
+name="$(python3 -c 'import sys, unicodedata
+text = unicodedata.normalize("NFKD", sys.argv[1].replace("’", " "))
+print(text.encode("ascii", "ignore").decode())' "$stem" | LC_ALL=C tr -c 'A-Za-z0-9_\n-' '_')"
+ZIP="$VENDOR/avatars/${name:-photo}-$(sha1sum "$PHOTO" | cut -c1-8).zip"
 
 if [ ! -f "$ZIP" ]; then
   (

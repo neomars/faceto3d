@@ -5,6 +5,7 @@ décimaux et peut ne jamais prononcer la dernière phrase.
 """
 import io
 import re
+from pathlib import Path
 from typing import Dict, Optional, cast
 
 import edge_tts
@@ -34,6 +35,7 @@ UNSPOKEN = re.compile(r"<\|.*?\|>|[*_#`|~\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0
 
 class EdgeFRConfig(HandlerBaseConfigModel, BaseModel):
     voice: str = Field(default="fr-FR-DeniseNeural")
+    voice_file: str = Field(default="")  # voix choisie dans la page, relue à chaque phrase
     rate: str = Field(default="+0%")
     sample_rate: int = Field(default=24000)
 
@@ -80,6 +82,11 @@ class HandlerEdgeFR(HandlerBase):
                 type=ChatDataType.AVATAR_AUDIO, definition=definition)},
         )
 
+    def current_voice(self) -> str:
+        chosen = Path(self.config.voice_file) if self.config.voice_file else None
+        name = chosen.read_text(encoding="utf-8").strip() if chosen and chosen.is_file() else ""
+        return name or self.config.voice
+
     def synthesize(self, sentence: str) -> Optional[np.ndarray]:
         sentence = sentence.strip()
         if not any(c.isalnum() for c in sentence):
@@ -87,7 +94,7 @@ class HandlerEdgeFR(HandlerBase):
         try:
             data = b"".join(
                 chunk["data"] for chunk in edge_tts.Communicate(
-                    sentence, self.config.voice, rate=self.config.rate).stream_sync()
+                    sentence, self.current_voice(), rate=self.config.rate).stream_sync()
                 if chunk["type"] == "audio")
             audio = librosa.load(io.BytesIO(data), sr=self.config.sample_rate)[0]
         except Exception as e:
