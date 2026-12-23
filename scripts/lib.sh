@@ -50,6 +50,7 @@ use_cuda() {
   [ -x "$d/bin/nvcc" ] || return 1
   v="$(nvcc_ver "$d/bin/nvcc")"
   cuda_ok "$v" || return 1
+  if [ "$d" = "$VENDOR_CUDA" ] && [ "$CHECK_ONLY" != 1 ]; then patch_cuda_headers "$d"; fi
   CUDA_HOME="$d"; CUDA_VER="$v"
   case "$v" in 11.8) CU=cu118 ;; *) CU=cu121 ;; esac     # roues PyTorch : cu121 pour tout CUDA 12.x
   export CUDA_HOME CUDA_VER CU
@@ -96,14 +97,56 @@ install_cuda_local() {
       libcublas-dev libcusparse-dev libcusolver-dev libcurand-dev libcufft-dev \
     || { rm -rf "$VENDOR_CUDA"; die "l'installation de CUDA 12.1 a échoué (réseau ? espace disque ?)"; }
   ln -sfn lib "$VENDOR_CUDA/lib64"                        # PyTorch cherche les bibliothèques CUDA dans lib64
+  patch_cuda_headers "$VENDOR_CUDA"
   cuda_ok "$(nvcc_ver "$VENDOR_CUDA/bin/nvcc")" || { rm -rf "$VENDOR_CUDA"; die "nvcc ne fonctionne pas après l'installation de CUDA 12.1"; }
   touch "$VENDOR_CUDA/.ok"
+}
+
+# patch_cuda_headers <dossier> : les en-têtes de CUDA ≤ 12.x déclarent cospi, sinpi et rsqrt (et leurs variantes float) sans « noexcept », alors que la
+# glibc ≥ 2.41 (Ubuntu 25.04 et plus récentes, Fedora 42…) les déclare avec : nvcc refuse alors tout fichier .cu (« exception specification is incompatible
+# with that of previous function "cospi" »). On ajoute « noexcept (true) » (comme la glibc ; la macro __THROW n'existe pas encore à la deuxième passe de compilation) à ces six
+# fonctions partout où CUDA les déclare ou les définit (crt/math_functions.h et .hpp). Idempotent ; ne s'applique qu'à notre copie de CUDA dans vendor/, jamais à celle du système.
+patch_cuda_headers() {
+  local dir="$1" f todo=0
+  local re_decl='(rsqrt|sinpi|cospi)f?\((double|float) x\);'                                       # déclarations « extern » de math_functions.h
+  local re_fwd='^__func__\((double|float) (rsqrt|sinpi|cospi)f?\((const )?(double|float) a\)\);?[[:space:]]*$'   # redéclarations et définitions
+  for f in math_functions.h math_functions.hpp; do
+    [ -f "$dir/include/crt/$f" ] || continue
+    grep -qE "$re_decl|$re_fwd" "$dir/include/crt/$f" && todo=1
+  done
+  [ "$todo" = 1 ] || return 0                                                                      # déjà corrigé, ou en-têtes différents
+  [ -w "$dir/include/crt/math_functions.h" ] || return 0
+  for f in math_functions.h math_functions.hpp; do
+    [ -f "$dir/include/crt/$f" ] || continue
+    sed -i -E -e "s/((rsqrt|sinpi|cospi)f?\((double|float) x\));/\1 noexcept (true);/" \
+              -e "s/^(__func__\((double|float) (rsqrt|sinpi|cospi)f?\((const )?(double|float) a\)\))(;?)[[:space:]]*\$/\1 noexcept (true)\6/" \
+      "$dir/include/crt/$f"
+  done
+}
+
+# cuda_compile_test : compile et lie un minuscule programme CUDA avec le CUDA et le compilateur choisis, en incluant <cmath> comme le fera PyTorch.
+# Rend 0 si ça marche ; sinon rend 1 et met la fin des messages d'erreur de nvcc dans CUDA_TEST_LOG.
+cuda_compile_test() {
+  local d; d="$(mktemp -d)"
+  cat > "$d/t.cu" <<'EOF2'
+#include <cmath>
+#include <cuda_runtime.h>
+#include <cuda_fp16.h>
+__global__ void k(float *x) { x[0] = rsqrtf(x[0]) + sinpif(x[0]) + cospif(x[0]) + std::sqrt(x[1]); }
+int main() { return 0; }
+EOF2
+  if "$CUDA_HOME/bin/nvcc" -std=c++17 -c "$d/t.cu" -o "$d/t.o" > "$d/log" 2>&1 && "$CUDA_HOME/bin/nvcc" "$d/t.o" -o "$d/t" >> "$d/log" 2>&1; then
+    rm -rf "$d"; return 0
+  fi
+  CUDA_TEST_LOG="$(grep -E 'error|Error|cannot find' "$d/log" | head -4)"
+  rm -rf "$d"; return 1
 }
 
 # ensure_cuda : choisit un CUDA (installe celui de vendor/ s'il le faut) ; en mode --verifier, dit seulement ce qui serait fait
 ensure_cuda() {
   local other=""
-  if find_cuda; then ok "CUDA Toolkit $CUDA_VER : $CUDA_HOME"; return 0; fi
+  CUDA_READY=0                                                  # 1 : un CUDA est installé et adopté (CUDA_HOME, PATH)
+  if find_cuda; then ok "CUDA Toolkit $CUDA_VER : $CUDA_HOME"; CUDA_READY=1; return 0; fi
   command -v nvcc >/dev/null && other="$(nvcc_ver "$(command -v nvcc)")"
   [ -n "$other" ] && say "  CUDA $other détecté ($(command -v nvcc)) : non pris en charge par LAM (12.x ou 11.8). Il reste intact ; un CUDA 12.1 est installé à côté."
   if [ "$CHECK_ONLY" = 1 ]; then
@@ -113,7 +156,38 @@ ensure_cuda() {
   fi
   install_cuda_local
   find_cuda || die "CUDA 12.1 installé mais introuvable : relancez avec --reinstaller"
-  ok "CUDA Toolkit $CUDA_VER : $CUDA_HOME"
+  ok "CUDA Toolkit $CUDA_VER : $CUDA_HOME"; CUDA_READY=1
+}
+
+# verify_cuda : à appeler après ensure_cuda et host_compiler. Compile un petit programme CUDA pour s'en assurer maintenant plutôt qu'au bout d'une
+# demi-heure d'installation. Si le CUDA de la machine échoue (en-têtes trop anciens pour la glibc : voir patch_cuda_headers), on passe au CUDA 12.1 de
+# vendor/, corrigé, que l'on installe au besoin ; le CUDA du système reste intact.
+verify_cuda() {
+  [ "${CUDA_READY:-0}" = 1 ] || return 0
+  if cuda_compile_test; then ok "essai de compilation CUDA réussi (nvcc $CUDA_VER avec $CXX)"; return 0; fi
+  if [ "$CUDA_HOME" = "$VENDOR_CUDA" ]; then
+    if [ "$CHECK_ONLY" = 1 ]; then
+      printf '%s\n' "$CUDA_TEST_LOG" | sed 's/^/      /' | cut -c1-200
+      todo "correctif des en-têtes de vendor/cuda-12.1 à appliquer (nvcc échoue avec la glibc de cette distribution)"
+      return 0
+    fi
+    block "nvcc ne parvient pas à compiler un programme d'essai avec $VENDOR_CUDA et $CXX. Détail : $CUDA_TEST_LOG — supprimez le dossier vendor/cuda-12.1 puis relancez ; sinon copiez ce message dans un ticket."
+    return 0
+  fi
+  say "  Le CUDA $CUDA_VER de $CUDA_HOME ne compile pas (probablement des en-têtes trop anciens pour la glibc de cette distribution) :"
+  printf '%s\n' "$CUDA_TEST_LOG" | sed 's/^/      /' | cut -c1-200
+  if [ "$CHECK_ONLY" = 1 ]; then
+    todo "CUDA 12.1 à installer dans vendor/cuda-12.1 (≈ 1 Go à télécharger, sans root) : celui de la machine ne compile pas"
+    return 0
+  fi
+  [ -f "$VENDOR_CUDA/.ok" ] || install_cuda_local
+  use_cuda "$VENDOR_CUDA" || die "CUDA 12.1 de vendor/ inutilisable : supprimez vendor/cuda-12.1 puis relancez"
+  host_compiler || die "aucun compilateur compatible avec CUDA $CUDA_VER"
+  if cuda_compile_test; then
+    ok "CUDA 12.1 de vendor/ utilisé à la place ; essai de compilation réussi"
+  else
+    block "même le CUDA 12.1 de vendor/ ne compile pas : $CUDA_TEST_LOG"
+  fi
 }
 
 # ---- compilateur C/C++ -------------------------------------------------------------------------------------------------------------

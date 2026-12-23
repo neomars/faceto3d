@@ -99,6 +99,7 @@ step 5/6 "CUDA Toolkit et compilateur"
 ensure_cuda
 if host_compiler; then
   ok "compilateur : $CXX ($("$CXX" -dumpversion))"
+  verify_cuda
 else
   max="$(gcc_max_for "$CUDA_VER")"
   if [ "$CHECK_ONLY" = 1 ]; then
@@ -107,6 +108,7 @@ else
     apt_install "gcc-$max" "g++-$max"
     host_compiler || die "gcc-$max installé mais introuvable"
     ok "compilateur : $CXX"
+    verify_cuda
   fi
 fi
 
