@@ -26,7 +26,8 @@ Elle vérifie la machine, installe ce qui manque au premier lancement (long : pl
 2. Tapez votre texte dans la zone en bas de la page.
 3. Cliquez sur « Faire lire » (ou Ctrl+Entrée).
 
-Sans photo, `bash scripts/lancer.sh` utilise un avatar d'exemple.
+Dans la page, vous pouvez aussi [changer de visage et de voix](#choisir-le-visage-et-la-voix).
+Sans photo, `bash scripts/lancer.sh` reprend le dernier visage choisi, ou un avatar d'exemple la première fois.
 
 Ce qu'elle contrôle ou installe, dans l'ordre :
 
@@ -64,7 +65,8 @@ Tout ce que le script télécharge est dans `vendor/` (ignoré par git) : suppri
 De face, nette, lumière uniforme, sans lunettes, bouche fermée, avec un seul visage. Formats : JPG, PNG, WebP
 (pas HEIC : exportez d'abord la photo en JPG).
 
-L'avatar est créé une seule fois par photo et gardé dans `vendor/avatars/` : supprimez son ZIP pour le refaire.
+La photo se donne au lancement ou depuis la page (« Ajouter une photo… »). L'avatar est créé une seule fois par photo
+et gardé dans `vendor/avatars/` : supprimez son ZIP pour le refaire, ou pour le retirer de la liste des visages.
 `bash scripts/creer_avatar.sh ma_photo.jpg` le crée sans ouvrir la page.
 
 L'avatar est fait de *Gaussian splats* : le ZIP est prévu pour
@@ -93,12 +95,26 @@ Une fois la machine installée, `lecture.sh` suffit (il installe la page de lect
 bash scripts/lecture.sh ma_photo.jpg
 ```
 
-Il accepte aussi un ZIP d'avatar, ou rien (avatar d'exemple).
+Il accepte aussi un ZIP d'avatar, ou rien (dernier visage choisi, sinon l'exemple).
 
 1. Ouvrez https://localhost:8282 et acceptez l'avertissement de certificat. L'avatar apparaît tout seul,
    sans micro ni caméra. Si la page était déjà ouverte avant une mise à jour, rechargez-la (F5).
 2. Écrivez ou collez votre texte dans la zone en bas de la page.
 3. Cliquez sur « Faire lire » (ou Ctrl+Entrée). Le bouton reste grisé pendant la lecture.
+
+### Choisir le visage et la voix
+
+En bas de la page, au-dessus du texte :
+
+- **Visage** : la liste des avatars déjà créés, et l'exemple. En changer recharge la page (le texte est conservé).
+- **Ajouter une photo…** : crée l'avatar de la photo (JPG, PNG ou WebP, 25 Mo au plus) puis l'affiche. Comptez
+  quelques minutes ; la page compte les secondes et le détail s'affiche dans le terminal. LAM doit être installé
+  (`bash scripts/lancer.sh`). La création utilise la carte graphique pendant que le serveur tourne : si la mémoire
+  manque, la page le dit ; arrêtez alors le serveur et lancez `bash scripts/lancer.sh ma_photo.jpg`.
+- **Voix** : les voix françaises d'Edge TTS (France, Belgique, Canada, Suisse), femmes et hommes. Le changement vaut
+  dès la phrase suivante.
+
+Le visage et la voix choisis sont repris au lancement suivant.
 
 **Expressions.** Les lèvres suivent le son et les yeux clignent. Le visage réagit aussi au texte,
 phrase par phrase, avec des règles simples (mots-clés et ponctuation) : sourire (« merci », « bravo »,
@@ -109,7 +125,7 @@ renforce, `EXPRESSION=0` désactive. Les règles sont dans `talk/expressions.py`
 Le léger mouvement de tête vient d'une petite animation toute faite fournie avec LAM (`animation.glb`).
 Elle ne touche ni à la bouche ni aux sourcils.
 
-Réglages : `VOICE=fr-FR-HenriNeural` (voix d'homme), `RATE=-10%` (débit plus lent).
+Réglages au lancement : `RATE=-10%` (débit plus lent), `VOICE=fr-FR-HenriNeural` (remplace la voix gardée).
 La voix est produite par Edge TTS, un **service en ligne de Microsoft** qui reçoit le texte.
 Il faut un pilote NVIDIA récent ; ni Ollama ni CUDA Toolkit ne sont nécessaires.
 
@@ -120,8 +136,9 @@ elle reste immobile.
 
 **Testé sans GPU**, dans Chromium avec un rendu logiciel, la voix et les modèles étant simulés : la zone de
 texte (bouton, Ctrl+Entrée, reprise après une coupure), la couleur de la bouche sur les quatre avatars
-d'exemple, et l'enchaînement photo → avatar → page. **Non testés :** la création d'un avatar avec le vrai
-modèle LAM, la vraie voix, le vrai mouvement des lèvres et le délai réel.
+d'exemple, l'enchaînement photo → avatar → page, et dans la page l'envoi d'une photo, le changement de visage et
+de voix. **Non testés :** la création d'un avatar avec le vrai modèle LAM (ni sa mémoire à côté du serveur), la
+vraie voix et la vraie liste des voix, le vrai mouvement des lèvres et le délai réel.
 
 ## Conversation en français avec l'avatar
 

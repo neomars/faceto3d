@@ -15,8 +15,11 @@ default:
       - "src/handlers"
     handler_configs:
       LamClient:
-        module: client/ws_lam_client/ws_lam_client_handler
+        module: client/faceto3d/studio_client_handler  # LamClient, plus le choix du visage et de la voix
         asset_path: "__AVATAR__"
+        source_avatar: "__SOURCE__"
+        faceto3d_root: "__ROOT__"
+        voice: "__VOICE__"
         connection_ttl: 900
         upstream_mode: 'ws'
         heartbeat_timeout: 120  # une page très occupée peut retarder son signal de présence
@@ -29,6 +32,7 @@ default:
         enabled: True
         module: tts/edge_fr/tts_handler_edge_fr
         voice: "__VOICE__"
+        voice_file: "__ROOT__/vendor/avatars/voix.txt"
         rate: "__RATE__"
       LAM_Driver:
         module: avatar/lam/avatar_handler_expressive
