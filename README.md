@@ -3,8 +3,9 @@
 Prototype de test : une photo de visage → un avatar 3D photoréaliste animé,
 avec [LAM](https://github.com/aigc3d/LAM).
 
-> Essais : la vérification, l'installation de CUDA 12.1 et le téléchargement de PyTorch ont été essayés ; la compilation complète
-> de LAM et l'interface n'ont pas encore été vérifiées sur GPU.
+> Essais : l'installation complète de LAM (CUDA 12.1, PyTorch, modules compilés) a abouti et l'interface démarre. Une incompatibilité
+> entre Gradio 3.44.3 et Starlette 1.x empêchait la page de s'afficher (« When localhost is not accessible… ») : le script garde
+> maintenant Starlette < 1.0. Il reste à vérifier la génération d'un avatar à partir d'une photo.
 
 ## Prérequis
 

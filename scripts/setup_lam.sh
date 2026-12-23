@@ -31,6 +31,7 @@ pip install torch==2.3.0 torchvision==0.18.0 torchaudio==2.3.0 --index-url "$TOR
 pip install xformers==0.0.26.post1 --index-url "$TORCH_INDEX"
 # pytorch3d & co importent torch pendant leur compilation : pas d'isolation.
 pip install --no-build-isolation -r requirements.txt
+ensure_gradio_compat                                       # Gradio 3.44.3 ne démarre pas avec Starlette ≥ 1.0 (voir lib.sh)
 
 ( cd external/landmark_detection/FaceBoxesV2/utils && sh make.sh )
 

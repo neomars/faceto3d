@@ -10,6 +10,11 @@ BLENDER="$ROOT/vendor/blender-4.0.2-linux-x64/blender"
 cd "$LAM"
 source .venv/bin/activate
 
+# Corrige aussi une installation faite avant ce correctif, sans rien recompiler (Gradio 3.44.3 et Starlette ≥ 1.0 : voir lib.sh).
+ensure_gradio_compat
+# Gradio vérifie que http://127.0.0.1:7860 répond : un proxy défini dans l'environnement ne doit pas s'en mêler.
+export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}"
+
 # Le CUDA et le compilateur utilisés à l'installation (utiles si un module se compile à l'exécution) ; sans effet s'il n'y en a pas.
 find_cuda && host_compiler || true
 
