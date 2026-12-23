@@ -210,3 +210,17 @@ host_compiler() {
   done
   return 1
 }
+
+# ---- Gradio ------------------------------------------------------------------------------------------------------------------------
+# ensure_gradio_compat : à appeler dans l'environnement Python de LAM (venv activé). LAM impose Gradio 3.44.3, qui appelle Starlette comme avant la
+# version 1.0 ; avec Starlette ≥ 1.0 la page d'accueil répond par une erreur 500 (« TypeError: unhashable type: 'dict' ») et Gradio conclut à tort :
+# « When localhost is not accessible, a shareable link must be created ». On garde donc Starlette < 1.0. Sans effet si c'est déjà le cas.
+ensure_gradio_compat() {
+  if python -c 'import sys; from importlib.metadata import version, PackageNotFoundError
+try: sys.exit(0 if int(version("starlette").split(".")[0]) < 1 else 1)
+except PackageNotFoundError: sys.exit(0)'; then
+    return 0
+  fi
+  say "  → Starlette 1.x est trop récent pour Gradio 3.44.3 : installation d'une version antérieure à 1.0"
+  pip install -q "starlette<1.0" || die "impossible d'installer starlette<1.0 (réseau ?) ; sans lui l'interface ne démarre pas (erreur « localhost is not accessible »)"
+}
