@@ -19,7 +19,7 @@ die() { echo "ERREUR : $*" >&2; exit 1; }
 [ -f "$OAC/config/chat_$MODE.yaml" ] || die "lancez d'abord : MODE=$MODE bash scripts/setup_talk.sh"
 
 # Sans argument : avatar d'exemple fourni par OpenAvatarChat.
-AVATAR="lam_samples/barbara.zip"
+AVATAR="$OAC/src/handlers/client/ws_lam_client/lam_samples/barbara.zip"
 if [ $# -ge 1 ]; then
   [ -f "$1" ] || die "fichier introuvable : $1"
   AVATAR="$(realpath "$1")"
@@ -38,6 +38,10 @@ cd "$OAC"
 cp "$ROOT/talk/tts_handler_edge_fr.py" src/handlers/tts/edge_fr/
 cp "$ROOT/talk/reader_handler.py" src/handlers/llm/reader/
 cp "$ROOT/talk/avatar_handler_expressive.py" "$ROOT/talk/expressions.py" src/handlers/avatar/lam/
+# Page web : zone de texte en mode lecture.
+python3 "$ROOT/talk/patch_webui.py" src/service/frontend_service/frontend/dist "$MODE"
+# LAM laisse l'intérieur de la bouche pâle : on en teinte une copie en rose (couleur de langue).
+AVATAR="$(python3 "$ROOT/talk/recolor_mouth.py" "$AVATAR" faceto3d_avatars)"
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 sed -e "s|__AVATAR__|$(esc "$AVATAR")|" \
     -e "s|__ASR_MODEL__|$(esc "$ASR_MODEL")|" \
@@ -48,5 +52,5 @@ sed -e "s|__AVATAR__|$(esc "$AVATAR")|" \
     "$ROOT/talk/chat_$MODE.yaml" > "config/chat_$MODE.yaml"
 
 echo "Ouvrez https://localhost:8282 (acceptez l'avertissement de certificat)."
-[ "$MODE" != lecture ] || echo "Démarrez la session, coupez le micro, puis tapez ou collez votre texte."
+[ "$MODE" != lecture ] || echo "Écrivez votre texte dans la zone en bas de la page, puis cliquez sur « Faire lire »."
 exec uv run src/demo.py --config "config/chat_$MODE.yaml"

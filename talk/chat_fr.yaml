@@ -19,6 +19,7 @@ default:
         asset_path: "__AVATAR__"
         connection_ttl: 900
         upstream_mode: 'ws'
+        heartbeat_timeout: 120  # une page très occupée peut retarder son signal de présence
       InterruptHandler:
         module: logic/interrupt/interrupt_handler
       SileroVad:

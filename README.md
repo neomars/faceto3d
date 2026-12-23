@@ -8,6 +8,7 @@ avec [LAM](https://github.com/aigc3d/LAM).
 > maintenant Starlette < 1.0. Il reste à vérifier la génération d'un avatar à partir d'une photo.
 >
 > Pour faire parler l'avatar, voir [lire un texte](#faire-lire-un-texte-à-lavatar) ou la [conversation](#conversation-en-français-avec-lavatar).
+> La page de LAM (port 7860) ne fait que créer l'avatar : elle n'a pas de zone de texte.
 
 ## Prérequis
 
@@ -91,9 +92,10 @@ La commande installe tout au premier lancement, avec un avatar d'exemple. Avec l
 bash scripts/lecture.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
 ```
 
-1. Ouvrez https://localhost:8282 et acceptez l'avertissement de certificat.
-2. Démarrez la session, puis coupez le micro : la zone de saisie apparaît.
-3. Tapez ou collez votre texte et envoyez-le.
+1. Ouvrez https://localhost:8282 et acceptez l'avertissement de certificat. L'avatar apparaît tout seul,
+   sans micro ni caméra. Si la page était déjà ouverte avant une mise à jour, rechargez-la (F5).
+2. Écrivez ou collez votre texte dans la zone en bas de la page.
+3. Cliquez sur « Faire lire » (ou Ctrl+Entrée). Le bouton reste grisé pendant la lecture.
 
 **Expressions.** Les lèvres suivent le son et les yeux clignent. Le visage réagit aussi au texte,
 phrase par phrase, avec des règles simples (mots-clés et ponctuation) : sourire (« merci », « bravo »,
@@ -105,9 +107,15 @@ Réglages : `VOICE=fr-FR-HenriNeural` (voix d'homme), `RATE=-10%` (débit plus l
 La voix est produite par Edge TTS, un **service en ligne de Microsoft** qui reçoit le texte.
 Il faut un pilote NVIDIA récent ; ni Ollama ni CUDA Toolkit ne sont nécessaires.
 
-**Testé sans GPU**, avec une voix simulée : un texte envoyé au serveur est découpé et
-transmis à la voix, deux fois de suite. **Non testés :** la vraie voix, l'animation du
-visage, le délai réel et la page dans un navigateur.
+**Bouche.** LAM reconstruit le visage à partir d'une photo bouche fermée et remplit l'intérieur de la bouche
+de points pâles, qui paraissent blancs quand l'avatar parle. À chaque lancement, `talk/recolor_mouth.py`
+en teinte une copie en rose ; votre ZIP n'est pas modifié. C'est une couleur et non une langue articulée :
+elle reste immobile.
+
+**Testé sans GPU**, dans Chromium avec un rendu logiciel, la voix et le modèle d'animation étant simulés :
+la zone de texte (bouton, Ctrl+Entrée, reprise après une coupure) et la couleur de la bouche sur les quatre
+avatars d'exemple. **Non testés :** la vraie voix, le vrai mouvement des lèvres, le délai réel et un avatar
+exporté depuis une de vos photos.
 
 ## Conversation en français avec l'avatar
 
@@ -155,6 +163,7 @@ bash scripts/run_talk.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
 ```
 
 Ouvrez https://localhost:8282, acceptez l'avertissement de certificat et autorisez le micro.
+La bouche est teintée comme en mode lecture.
 
 Réglages possibles : `LLM_MODEL`, `ASR_MODEL` (à passer aux deux scripts) et `VOICE`.
 Si la mémoire GPU manque, essayez `LLM_MODEL=qwen2.5:3b`.
