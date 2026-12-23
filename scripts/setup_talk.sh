@@ -42,6 +42,7 @@ cp "$ROOT/talk/pyproject_asr.toml" src/handlers/asr/whisper_fr/pyproject.toml
 cp "$ROOT/talk/tts_handler_edge_fr.py" src/handlers/tts/edge_fr/
 cp "$ROOT/talk/pyproject_tts.toml" src/handlers/tts/edge_fr/pyproject.toml
 cp "$ROOT/talk/reader_handler.py" src/handlers/llm/reader/
+cp "$ROOT/talk/avatar_handler_expressive.py" "$ROOT/talk/expressions.py" src/handlers/avatar/lam/
 
 # La configuration est nécessaire à install.py pour choisir les dépendances.
 cp "$ROOT/talk/chat_$MODE.yaml" "config/chat_$MODE.yaml"
