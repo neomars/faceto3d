@@ -8,6 +8,7 @@ la photo elle-même.
 À lancer depuis vendor/LAM avec son Python (voir scripts/creer_avatar.sh) :
     python make_avatar.py <photo> <avatar.zip> <blender>
 """
+import ctypes
 import os
 import shutil
 import sys
@@ -17,6 +18,7 @@ from pathlib import Path
 
 PARTS = ("offset.ply", "skin.glb", "animation.glb", "vertex_order.json")  # ce que lit la page
 TRACKING = "./model_zoo/flame_tracking_models"
+LIBXML2 = Path(__file__).resolve().parent.parent / "vendor/libxml2/lib/libxml2.so.2"
 
 
 def fail(message):
@@ -55,6 +57,9 @@ def main(photo: Path, target: Path, blender: Path):
 
     import torch
     from PIL import Image, ImageOps
+
+    if LIBXML2.is_file():  # posée par ensure_fbx (scripts/lib.sh) : le FBX SDK la veut déjà chargée
+        ctypes.CDLL(str(LIBXML2), mode=ctypes.RTLD_GLOBAL)
 
     from app_lam import _build_model, parse_configs
     from lam.runners.infer.head_utils import prepare_motion_seqs, preprocess_image

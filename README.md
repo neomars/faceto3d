@@ -38,6 +38,9 @@ Ce qu'elle contrôle ou installe, dans l'ordre :
 5. **CUDA Toolkit 12.x ou 11.8 et compilateur** : voir ci-dessous.
 6. **LAM** : installé dans `vendor/LAM`, avec Blender pour l'export de l'avatar.
 
+L'export utilise le FBX SDK d'Autodesk, qui demande `libxml2.so.2`. Si votre distribution ne l'a plus, une copie est placée
+dans `vendor/libxml2` (sans root), à l'installation ou à la première création d'avatar.
+
 Puis la page de lecture est installée (au premier lancement) et ouverte : voir [faire lire un texte](#faire-lire-un-texte-à-lavatar).
 
 `bash scripts/lancer.sh --verifier` fait seulement le contrôle : rien n'est installé ni lancé, et le script dit ce qu'il ferait.
