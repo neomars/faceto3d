@@ -34,10 +34,11 @@ default:
         module: asr/whisper_fr/asr_handler_whisper_fr
         model_name: "__ASR_MODEL__"
         language: "french"
-      Edge_TTS:
+      EdgeFR:
         enabled: True
-        module: tts/edgetts/tts_handler_edgetts
+        module: tts/edge_fr/tts_handler_edge_fr
         voice: "__VOICE__"
+        rate: "__RATE__"
       LLMOpenAICompatible:
         enabled: True
         module: llm/openai_compatible/llm_handler_openai_compatible

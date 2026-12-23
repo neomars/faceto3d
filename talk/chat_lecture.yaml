@@ -1,0 +1,33 @@
+# Mode lecture : le texte saisi est lu à voix haute. Adapté de config/chat_with_lam.yaml d'OpenAvatarChat (Apache-2.0).
+# Les valeurs __XXX__ sont remplies par scripts/run_talk.sh.
+default:
+  logger:
+    log_level: "INFO"
+  service:
+    host: "127.0.0.1"
+    port: 8282
+    cert_file: "ssl_certs/localhost.crt"
+    cert_key: "ssl_certs/localhost.key"
+  chat_engine:
+    model_root: "models"
+    concurrent_limit: 1
+    handler_search_path:
+      - "src/handlers"
+    handler_configs:
+      LamClient:
+        module: client/ws_lam_client/ws_lam_client_handler
+        asset_path: "__AVATAR__"
+        connection_ttl: 900
+        upstream_mode: 'ws'
+      InterruptHandler:
+        module: logic/interrupt/interrupt_handler
+      Reader:
+        enabled: True
+        module: llm/reader/reader_handler
+      EdgeFR:
+        enabled: True
+        module: tts/edge_fr/tts_handler_edge_fr
+        voice: "__VOICE__"
+        rate: "__RATE__"
+      LAM_Driver:
+        module: avatar/lam/avatar_handler_lam_audio2expression

@@ -7,7 +7,7 @@ avec [LAM](https://github.com/aigc3d/LAM).
 > entre Gradio 3.44.3 et Starlette 1.x empêchait la page de s'afficher (« When localhost is not accessible… ») : le script garde
 > maintenant Starlette < 1.0. Il reste à vérifier la génération d'un avatar à partir d'une photo.
 >
-> Pour la conversation, voir [plus bas](#conversation-en-français-avec-lavatar).
+> Pour faire parler l'avatar, voir [lire un texte](#faire-lire-un-texte-à-lavatar) ou la [conversation](#conversation-en-français-avec-lavatar).
 
 ## Prérequis
 
@@ -75,6 +75,33 @@ ce n'est pas un maillage classique à importer directement dans Unity ou Unreal.
 - L'export de l'avatar animable (par défaut) télécharge des fichiers depuis le stockage des auteurs de LAM
   (aliyuncs.com) et Blender depuis blender.org.
 - N'utilisez que des photos de personnes consentantes.
+
+## Faire lire un texte à l'avatar
+
+L'avatar 3D est affiché et animé **en direct** dans le navigateur : aucune vidéo n'est
+fabriquée. Vous tapez ou collez un texte, il le lit en français, phrase par phrase.
+
+```bash
+bash scripts/lecture.sh
+```
+
+La commande installe tout au premier lancement, avec un avatar d'exemple. Avec le vôtre :
+
+```bash
+bash scripts/lecture.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
+```
+
+1. Ouvrez https://localhost:8282 et acceptez l'avertissement de certificat.
+2. Démarrez la session, puis coupez le micro : la zone de saisie apparaît.
+3. Tapez ou collez votre texte et envoyez-le.
+
+Réglages : `VOICE=fr-FR-HenriNeural` (voix d'homme), `RATE=-10%` (débit plus lent).
+La voix est produite par Edge TTS, un **service en ligne de Microsoft** qui reçoit le texte.
+Il faut un pilote NVIDIA récent ; ni Ollama ni CUDA Toolkit ne sont nécessaires.
+
+**Testé sans GPU**, avec une voix simulée : un texte envoyé au serveur est découpé et
+transmis à la voix, deux fois de suite. **Non testés :** la vraie voix, l'animation du
+visage, le délai réel et la page dans un navigateur.
 
 ## Conversation en français avec l'avatar
 
