@@ -14,8 +14,9 @@ done
 command -v nvidia-smi >/dev/null || die "nvidia-smi introuvable : pilote NVIDIA absent"
 
 ensure_cuda
-TORCH_INDEX="https://download.pytorch.org/whl/$CU"
 host_compiler || die "GCC trop récent pour CUDA $CUDA_VER : installez gcc-$(gcc_max_for "$CUDA_VER") et g++-$(gcc_max_for "$CUDA_VER") (lancez plutôt : bash scripts/lancer.sh)"
+verify_cuda                                              # peut remplacer le CUDA du système par celui de vendor/ : CU en dépend
+TORCH_INDEX="https://download.pytorch.org/whl/$CU"
 
 mkdir -p "$VENDOR"
 [ -d "$LAM/.git" ] || git clone https://github.com/aigc3d/LAM.git "$LAM"

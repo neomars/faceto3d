@@ -3,8 +3,9 @@
 Prototype de test : une photo de visage → un avatar 3D photoréaliste animé,
 avec [LAM](https://github.com/aigc3d/LAM).
 
-> Essayé sans GPU seulement : la vérification, l'installation de CUDA 12.1 et le début de l'installation de LAM
-> ont été testés ; la compilation des modules CUDA de LAM et l'interface n'ont pas encore tourné sur un GPU.
+> État des essais : sur un portable RTX 4000 Ada (Ubuntu récent, CUDA 13.3 installé), la vérification, l'installation de CUDA 12.1 et
+> le téléchargement de PyTorch ont fonctionné. La compilation de `pytorch3d` a échoué (en-têtes CUDA 12.1 et glibc récente) : c'est corrigé
+> et le correctif a été reproduit et vérifié sans GPU, mais la compilation complète de LAM et l'interface n'ont pas encore tourné.
 
 ## Lancer
 
@@ -38,6 +39,11 @@ Il faut un CUDA Toolkit 12.x (ou 11.8) pour compiler les modules de LAM. Le scri
 intact et installe un CUDA 12.1 allégé dans `vendor/cuda-12.1` (≈ 1 Go à télécharger, ≈ 1,8 Go sur le disque), sans root, avec
 [micromamba](https://mamba.readthedocs.io/) et le canal conda de NVIDIA. Il choisit aussi un `gcc` assez ancien pour `nvcc`
 (`gcc-12` avec CUDA 12.1) et l'installe avec apt s'il manque.
+
+Les en-têtes de CUDA 12.1 déclarent `cospi`, `sinpi` et `rsqrt` sans `noexcept`, ce que la glibc 2.41 ou plus (Ubuntu 25.04 et suivantes)
+refuse : `nvcc` s'arrête avec « exception specification is incompatible… ». Le script corrige ces six déclarations dans sa propre copie
+(`vendor/cuda-12.1`, jamais dans le CUDA du système) et compile un programme d'essai avant de lancer l'installation longue. Si le CUDA de la
+machine échoue à cet essai, il bascule de lui-même sur celui de `vendor/`.
 
 N'utilisez pas l'installateur `.run` de NVIDIA à la main : il exige `libxml2.so.2`, absente des distributions récentes.
 
