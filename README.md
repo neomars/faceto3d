@@ -4,8 +4,8 @@ Prototype de test : une photo de visage → un avatar 3D photoréaliste qui lit 
 tapez, avec [LAM](https://github.com/aigc3d/LAM). Aucune vidéo n'est demandée ni fabriquée.
 
 > Essais : l'installation complète de LAM (CUDA 12.1, PyTorch, modules compilés) a abouti sur une carte graphique.
-> La création d'un avatar par `lancer.sh` à partir d'une photo n'y a **pas encore été essayée** : elle a été
-> vérifiée avec un faux modèle, sans carte graphique.
+> La création d'un avatar à partir d'une photo n'y a **pas encore été menée à bout**. Sans carte graphique ont été
+> vérifiés : l'export avec les vrais FBX SDK et Blender, et le reste de la chaîne avec un faux modèle.
 
 ## Prérequis
 
