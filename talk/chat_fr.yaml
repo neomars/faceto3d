@@ -50,4 +50,5 @@ default:
         # Ollama ignore la clé, mais le module en exige une.
         api_key: "ollama"
       LAM_Driver:
-        module: avatar/lam/avatar_handler_lam_audio2expression
+        module: avatar/lam/avatar_handler_expressive
+        intensity: __EXPRESSION__

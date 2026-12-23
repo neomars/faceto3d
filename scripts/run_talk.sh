@@ -12,6 +12,7 @@ LLM_MODEL="${LLM_MODEL:-qwen2.5:7b}"
 ASR_MODEL="${ASR_MODEL:-openai/whisper-small}"
 VOICE="${VOICE:-fr-FR-DeniseNeural}"
 RATE="${RATE:-+0%}"
+EXPRESSION="${EXPRESSION:-1.0}"
 
 die() { echo "ERREUR : $*" >&2; exit 1; }
 
@@ -34,11 +35,15 @@ if [ "$MODE" = fr ]; then
 fi
 
 cd "$OAC"
+cp "$ROOT/talk/tts_handler_edge_fr.py" src/handlers/tts/edge_fr/
+cp "$ROOT/talk/reader_handler.py" src/handlers/llm/reader/
+cp "$ROOT/talk/avatar_handler_expressive.py" "$ROOT/talk/expressions.py" src/handlers/avatar/lam/
 esc() { printf '%s' "$1" | sed 's/[&|\\]/\\&/g'; }
 sed -e "s|__AVATAR__|$(esc "$AVATAR")|" \
     -e "s|__ASR_MODEL__|$(esc "$ASR_MODEL")|" \
     -e "s|__VOICE__|$(esc "$VOICE")|" \
     -e "s|__RATE__|$(esc "$RATE")|" \
+    -e "s|__EXPRESSION__|$(esc "$EXPRESSION")|" \
     -e "s|__LLM_MODEL__|$(esc "$LLM_MODEL")|" \
     "$ROOT/talk/chat_$MODE.yaml" > "config/chat_$MODE.yaml"
 

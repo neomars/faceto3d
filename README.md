@@ -95,6 +95,12 @@ bash scripts/lecture.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
 2. Démarrez la session, puis coupez le micro : la zone de saisie apparaît.
 3. Tapez ou collez votre texte et envoyez-le.
 
+**Expressions.** Les lèvres suivent le son et les yeux clignent. Le visage réagit aussi au texte,
+phrase par phrase, avec des règles simples (mots-clés et ponctuation) : sourire (« merci », « bravo »,
+« ! »), tristesse (« désolé », « malheureusement »), sérieux (« attention »), sourcils levés pour une
+question, et sur les syllabes accentuées. L'ironie ou le contexte ne sont pas compris. `EXPRESSION=1.5`
+renforce, `EXPRESSION=0` désactive. Les règles sont dans `talk/expressions.py`.
+
 Réglages : `VOICE=fr-FR-HenriNeural` (voix d'homme), `RATE=-10%` (débit plus lent).
 La voix est produite par Edge TTS, un **service en ligne de Microsoft** qui reçoit le texte.
 Il faut un pilote NVIDIA récent ; ni Ollama ni CUDA Toolkit ne sont nécessaires.

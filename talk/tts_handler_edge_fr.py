@@ -112,10 +112,13 @@ class HandlerEdgeFR(HandlerBase):
             if audio is not None:
                 output = DataBundle(definition)
                 output.set_main_data(audio)
+                # Le texte accompagne le son : il sert à choisir l'expression.
+                output.add_meta("avatar_speech_text", sentence.strip())
                 context.submit_data(output)
         if end:
             output = DataBundle(definition)
-            output.set_main_data(np.zeros((1, 240), dtype=np.float32))
+            # Une seconde de silence : le temps de revenir au visage neutre.
+            output.set_main_data(np.zeros((1, self.config.sample_rate), dtype=np.float32))
             context.submit_data(output, finish_stream=True)
 
     def destroy_context(self, context: HandlerContext):
