@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Lance l'interface web de LAM (photo -> avatar 3D animé).
+# Démonstration d'origine de LAM : un avatar animé par des vidéos d'exemple, sans texte à lire.
+# Elle ne sert pas à faire lire un texte : pour cela, bash scripts/lancer.sh ma_photo.jpg
 set -euo pipefail
 
 . "$(dirname "$0")/lib.sh"

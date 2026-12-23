@@ -1,14 +1,11 @@
 # faceto3d
 
-Prototype de test : une photo de visage → un avatar 3D photoréaliste animé,
-avec [LAM](https://github.com/aigc3d/LAM).
+Prototype de test : une photo de visage → un avatar 3D photoréaliste qui lit en français le texte que vous
+tapez, avec [LAM](https://github.com/aigc3d/LAM). Aucune vidéo n'est demandée ni fabriquée.
 
-> Essais : l'installation complète de LAM (CUDA 12.1, PyTorch, modules compilés) a abouti et l'interface démarre. Une incompatibilité
-> entre Gradio 3.44.3 et Starlette 1.x empêchait la page de s'afficher (« When localhost is not accessible… ») : le script garde
-> maintenant Starlette < 1.0. Il reste à vérifier la génération d'un avatar à partir d'une photo.
->
-> Pour faire parler l'avatar, voir [lire un texte](#faire-lire-un-texte-à-lavatar) ou la [conversation](#conversation-en-français-avec-lavatar).
-> La page de LAM (port 7860) ne fait que créer l'avatar : elle n'a pas de zone de texte.
+> Essais : l'installation complète de LAM (CUDA 12.1, PyTorch, modules compilés) a abouti sur une carte graphique.
+> La création d'un avatar par `lancer.sh` à partir d'une photo n'y a **pas encore été essayée** : elle a été
+> vérifiée avec un faux modèle, sans carte graphique.
 
 ## Prérequis
 
@@ -16,15 +13,20 @@ avec [LAM](https://github.com/aigc3d/LAM).
 
 ## Lancer
 
-Une seule commande :
+Une seule commande, avec votre photo :
 
 ```bash
-bash scripts/lancer.sh
+bash scripts/lancer.sh ma_photo.jpg
 ```
 
-Elle vérifie la machine, installe ce qui manque, installe LAM au premier lancement (longue : plusieurs Go à télécharger,
-15 à 40 minutes de compilation), puis lance l'interface. Les lancements suivants démarrent directement.
-Ouvrez l'adresse affichée (en général http://127.0.0.1:7860).
+Elle vérifie la machine, installe ce qui manque au premier lancement (long : plusieurs Go à télécharger,
+15 à 40 minutes de compilation), crée l'avatar à partir de la photo, puis ouvre la page de lecture.
+
+1. Ouvrez https://localhost:8282 et acceptez l'avertissement de certificat.
+2. Tapez votre texte dans la zone en bas de la page.
+3. Cliquez sur « Faire lire » (ou Ctrl+Entrée).
+
+Sans photo, `bash scripts/lancer.sh` utilise un avatar d'exemple.
 
 Ce qu'elle contrôle ou installe, dans l'ordre :
 
@@ -33,11 +35,12 @@ Ce qu'elle contrôle ou installe, dans l'ordre :
 3. **Paquets** (Debian/Ubuntu, via `sudo apt`, mot de passe demandé) : `git`, `wget`, `curl`, `build-essential`, bibliothèques de Blender.
 4. **uv** : installé dans `~/.local/bin` s'il manque.
 5. **CUDA Toolkit 12.x ou 11.8 et compilateur** : voir ci-dessous.
-6. **LAM** : installé dans `vendor/LAM`, puis l'interface est lancée.
+6. **LAM** : installé dans `vendor/LAM`, avec Blender pour l'export de l'avatar.
+
+Puis la page de lecture est installée (au premier lancement) et ouverte : voir [faire lire un texte](#faire-lire-un-texte-à-lavatar).
 
 `bash scripts/lancer.sh --verifier` fait seulement le contrôle : rien n'est installé ni lancé, et le script dit ce qu'il ferait.
-`--reinstaller` refait l'installation de LAM. `WITH_EXPORT=0 bash scripts/lancer.sh` se passe de l'export de l'avatar animable
-(ni Blender ni FBX SDK).
+`--installer` installe sans rien lancer ; `--reinstaller` refait l'installation de LAM.
 
 ### CUDA : rien à installer à la main
 
@@ -56,25 +59,27 @@ N'utilisez pas l'installateur `.run` de NVIDIA à la main : il exige `libxml2.so
 
 Tout ce que le script télécharge est dans `vendor/` (ignoré par git) : supprimer ce dossier remet à zéro.
 
-## Utilisation
+## La photo
 
-1. Déposez une photo : de face, nette, lumière uniforme, sans lunettes.
-2. Choisissez un mouvement parmi les vidéos d'exemple.
-3. Générez : le résultat est une vidéo de l'avatar animé.
-4. Sauf avec `WITH_EXPORT=0`, cochez « Export ZIP file for Chatting Avatar » pour
-   obtenir l'avatar animable (`offset.ply`, `skin.glb`, `animation.glb`),
-   dans `vendor/LAM/output/open_avatar_chat/`.
+De face, nette, lumière uniforme, sans lunettes, bouche fermée, avec un seul visage. Formats : JPG, PNG, WebP
+(pas HEIC : exportez d'abord la photo en JPG).
+
+L'avatar est créé une seule fois par photo et gardé dans `vendor/avatars/` : supprimez son ZIP pour le refaire.
+`bash scripts/creer_avatar.sh ma_photo.jpg` le crée sans ouvrir la page.
 
 L'avatar est fait de *Gaussian splats* : le ZIP est prévu pour
 [OpenAvatarChat](https://github.com/HumanAIGC-Engineering/OpenAvatarChat),
 ce n'est pas un maillage classique à importer directement dans Unity ou Unreal.
 
+La page d'origine de LAM, qui anime l'avatar avec des vidéos d'exemple, ne sert plus à rien ici
+(`bash scripts/run_demo.sh` si vous voulez la voir).
+
 ## Licences et données
 
 - Code de LAM : Apache-2.0. **Poids : CC BY-NC 4.0, usage non commercial.**
 - Dépendances (dont le modèle de visage FLAME) : licences non vérifiées.
-- L'export de l'avatar animable (par défaut) télécharge des fichiers depuis le stockage des auteurs de LAM
-  (aliyuncs.com) et Blender depuis blender.org.
+- L'installation télécharge des fichiers depuis le stockage des auteurs de LAM (aliyuncs.com)
+  et Blender depuis blender.org.
 - N'utilisez que des photos de personnes consentantes.
 
 ## Faire lire un texte à l'avatar
@@ -82,15 +87,13 @@ ce n'est pas un maillage classique à importer directement dans Unity ou Unreal.
 L'avatar 3D est affiché et animé **en direct** dans le navigateur : aucune vidéo n'est
 fabriquée. Vous tapez ou collez un texte, il le lit en français, phrase par phrase.
 
-```bash
-bash scripts/lecture.sh
-```
-
-La commande installe tout au premier lancement, avec un avatar d'exemple. Avec le vôtre :
+Une fois la machine installée, `lecture.sh` suffit (il installe la page de lecture au besoin) :
 
 ```bash
-bash scripts/lecture.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
+bash scripts/lecture.sh ma_photo.jpg
 ```
+
+Il accepte aussi un ZIP d'avatar, ou rien (avatar d'exemple).
 
 1. Ouvrez https://localhost:8282 et acceptez l'avertissement de certificat. L'avatar apparaît tout seul,
    sans micro ni caméra. Si la page était déjà ouverte avant une mise à jour, rechargez-la (F5).
@@ -103,6 +106,9 @@ phrase par phrase, avec des règles simples (mots-clés et ponctuation) : sourir
 question, et sur les syllabes accentuées. L'ironie ou le contexte ne sont pas compris. `EXPRESSION=1.5`
 renforce, `EXPRESSION=0` désactive. Les règles sont dans `talk/expressions.py`.
 
+Le léger mouvement de tête vient d'une petite animation toute faite fournie avec LAM (`animation.glb`).
+Elle ne touche ni à la bouche ni aux sourcils.
+
 Réglages : `VOICE=fr-FR-HenriNeural` (voix d'homme), `RATE=-10%` (débit plus lent).
 La voix est produite par Edge TTS, un **service en ligne de Microsoft** qui reçoit le texte.
 Il faut un pilote NVIDIA récent ; ni Ollama ni CUDA Toolkit ne sont nécessaires.
@@ -112,10 +118,10 @@ de points pâles, qui paraissent blancs quand l'avatar parle. À chaque lancemen
 en teinte une copie en rose ; votre ZIP n'est pas modifié. C'est une couleur et non une langue articulée :
 elle reste immobile.
 
-**Testé sans GPU**, dans Chromium avec un rendu logiciel, la voix et le modèle d'animation étant simulés :
-la zone de texte (bouton, Ctrl+Entrée, reprise après une coupure) et la couleur de la bouche sur les quatre
-avatars d'exemple. **Non testés :** la vraie voix, le vrai mouvement des lèvres, le délai réel et un avatar
-exporté depuis une de vos photos.
+**Testé sans GPU**, dans Chromium avec un rendu logiciel, la voix et les modèles étant simulés : la zone de
+texte (bouton, Ctrl+Entrée, reprise après une coupure), la couleur de la bouche sur les quatre avatars
+d'exemple, et l'enchaînement photo → avatar → page. **Non testés :** la création d'un avatar avec le vrai
+modèle LAM, la vraie voix, le vrai mouvement des lèvres et le délai réel.
 
 ## Conversation en français avec l'avatar
 
@@ -156,10 +162,10 @@ Avec un avatar d'exemple (LAM n'est pas nécessaire) :
 bash scripts/run_talk.sh
 ```
 
-Avec votre avatar, exporté par la première partie :
+Avec votre avatar, créé plus haut :
 
 ```bash
-bash scripts/run_talk.sh vendor/LAM/output/open_avatar_chat/VOTRE_AVATAR.zip
+bash scripts/run_talk.sh vendor/avatars/VOTRE_AVATAR.zip
 ```
 
 Ouvrez https://localhost:8282, acceptez l'avertissement de certificat et autorisez le micro.
