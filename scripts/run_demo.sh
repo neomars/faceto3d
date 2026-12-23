@@ -18,6 +18,13 @@ export NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1
 # Le CUDA et le compilateur utilisés à l'installation (utiles si un module se compile à l'exécution) ; sans effet s'il n'y en a pas.
 find_cuda && host_compiler || true
 
+# Sans mouvement sélectionné, « Generate » plante : on présélectionne le premier.
+MOTIONS=(assets/sample_motion/export/*/*.mp4)
+[ -f "${MOTIONS[0]}" ] || { echo "Mouvements d'exemple absents de vendor/LAM/assets/sample_motion : supprimez vendor/LAM/.assets_ok puis lancez bash scripts/lancer.sh --reinstaller" >&2; exit 1; }
+if ! grep -q "value=sorted(glob" app_lam.py; then
+  sed -i "s|video_input = gr.Video(label='Input Video',|& value=sorted(glob('./assets/sample_motion/export/*/*.mp4'))[0],|" app_lam.py
+fi
+
 if [ -x "$BLENDER" ]; then
   exec python app_lam.py --blender_path "$BLENDER"
 fi
