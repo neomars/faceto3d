@@ -3,62 +3,52 @@
 Prototype de test : une photo de visage → un avatar 3D photoréaliste animé,
 avec [LAM](https://github.com/aigc3d/LAM).
 
-> Scripts non encore testés sur un GPU.
+> Essayé sans GPU seulement : la vérification, l'installation de CUDA 12.1 et le début de l'installation de LAM
+> ont été testés ; la compilation des modules CUDA de LAM et l'interface n'ont pas encore tourné sur un GPU.
 
-## Prérequis
+## Lancer
 
-- GPU NVIDIA (visé : architecture Ada, 12 Go ; besoin mémoire non publié par LAM)
-- Linux, ou Windows avec WSL2 (Ubuntu)
-- CUDA Toolkit 12.x (ou 11.8), `nvcc` dans le PATH
-- `git`, `wget`, `build-essential`, [`uv`](https://docs.astral.sh/uv/)
-- Plusieurs Go d'espace disque
-
-### Exemple sous Ubuntu
-
-Paquets système (les bibliothèques `lib*` servent à Blender) :
+Une seule commande :
 
 ```bash
-sudo apt install git wget build-essential gcc-12 g++-12 libgl1 libxi6 libxrender1 libxkbcommon0 libsm6 libxxf86vm1 libxfixes3
+bash scripts/lancer.sh
 ```
 
-`uv` :
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-CUDA Toolkit 12.1, sans toucher au pilote déjà installé :
-
-```bash
-wget https://developer.download.nvidia.com/compute/cuda/12.1.0/local_installers/cuda_12.1.0_530.30.02_linux.run
-```
-
-```bash
-sudo sh cuda_12.1.0_530.30.02_linux.run --silent --toolkit
-```
-
-```bash
-export PATH=/usr/local/cuda-12.1/bin:$PATH CUDA_HOME=/usr/local/cuda-12.1
-```
-
-## Installation et lancement
-
-```bash
-WITH_EXPORT=1 bash scripts/setup_lam.sh
-```
-
-```bash
-bash scripts/run_demo.sh
-```
-
+Elle vérifie la machine, installe ce qui manque, installe LAM au premier lancement (longue : plusieurs Go à télécharger,
+15 à 40 minutes de compilation), puis lance l'interface. Les lancements suivants démarrent directement.
 Ouvrez l'adresse affichée (en général http://127.0.0.1:7860).
+
+Ce qu'elle contrôle ou installe, dans l'ordre :
+
+1. **Système** : Linux ou WSL2.
+2. **GPU** : `nvidia-smi` voit un GPU, pilote 525 ou plus (c'est à vous de l'installer, par exemple `sudo ubuntu-drivers install`).
+3. **Paquets** (Debian/Ubuntu, via `sudo apt`, mot de passe demandé) : `git`, `wget`, `curl`, `build-essential`, bibliothèques de Blender.
+4. **uv** : installé dans `~/.local/bin` s'il manque.
+5. **CUDA Toolkit 12.x ou 11.8 et compilateur** : voir ci-dessous.
+6. **LAM** : installé dans `vendor/LAM`, puis l'interface est lancée.
+
+`bash scripts/lancer.sh --verifier` fait seulement le contrôle : rien n'est installé ni lancé, et le script dit ce qu'il ferait.
+`--reinstaller` refait l'installation de LAM. `WITH_EXPORT=0 bash scripts/lancer.sh` se passe de l'export de l'avatar animable
+(ni Blender ni FBX SDK).
+
+### CUDA : rien à installer à la main
+
+Il faut un CUDA Toolkit 12.x (ou 11.8) pour compiler les modules de LAM. Le script prend celui de la machine s'il convient
+(`CUDA_HOME`, `nvcc` du PATH, `/usr/local/cuda-12.*`). Sinon, par exemple avec un CUDA 13 installé, il laisse celui-ci
+intact et installe un CUDA 12.1 allégé dans `vendor/cuda-12.1` (≈ 1 Go à télécharger, ≈ 1,8 Go sur le disque), sans root, avec
+[micromamba](https://mamba.readthedocs.io/) et le canal conda de NVIDIA. Il choisit aussi un `gcc` assez ancien pour `nvcc`
+(`gcc-12` avec CUDA 12.1) et l'installe avec apt s'il manque.
+
+N'utilisez pas l'installateur `.run` de NVIDIA à la main : il exige `libxml2.so.2`, absente des distributions récentes.
+
+Tout ce que le script télécharge est dans `vendor/` (ignoré par git) : supprimer ce dossier remet à zéro.
 
 ## Utilisation
 
 1. Déposez une photo : de face, nette, lumière uniforme, sans lunettes.
 2. Choisissez un mouvement parmi les vidéos d'exemple.
 3. Générez : le résultat est une vidéo de l'avatar animé.
-4. Avec `WITH_EXPORT=1`, cochez « Export ZIP file for Chatting Avatar » pour
+4. Sauf avec `WITH_EXPORT=0`, cochez « Export ZIP file for Chatting Avatar » pour
    obtenir l'avatar animable (`offset.ply`, `skin.glb`, `animation.glb`),
    dans `vendor/LAM/output/open_avatar_chat/`.
 
@@ -70,7 +60,7 @@ ce n'est pas un maillage classique à importer directement dans Unity ou Unreal.
 
 - Code de LAM : Apache-2.0. **Poids : CC BY-NC 4.0, usage non commercial.**
 - Dépendances (dont le modèle de visage FLAME) : licences non vérifiées.
-- `WITH_EXPORT=1` télécharge des fichiers depuis le stockage des auteurs de LAM
+- L'export de l'avatar animable (par défaut) télécharge des fichiers depuis le stockage des auteurs de LAM
   (aliyuncs.com) et Blender depuis blender.org.
 - N'utilisez que des photos de personnes consentantes.
 
