@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Point d'entrée unique : vérifie la machine, installe ce qui manque, installe LAM au premier lancement, puis lance l'interface web.
-#   bash scripts/lancer.sh                tout vérifier, installer ce qui manque, lancer
+# Point d'entrée unique : vérifie la machine, installe ce qui manque, puis ouvre la page où taper un texte que l'avatar lit.
+#   bash scripts/lancer.sh ma_photo.jpg   avatar créé à partir de cette photo seule (sans vidéo)
+#   bash scripts/lancer.sh                avatar d'exemple (on peut aussi donner un ZIP d'avatar)
 #   bash scripts/lancer.sh --verifier     seulement vérifier et dire ce qui serait installé (rien n'est modifié)
+#   bash scripts/lancer.sh --installer    installer sans rien lancer
 #   bash scripts/lancer.sh --reinstaller  refaire l'installation de LAM même si elle est déjà faite
 # Variables : WITH_EXPORT=0 pour se passer de l'export de l'avatar animable (ni Blender ni FBX SDK) ; CUDA_HOME pour imposer un CUDA Toolkit.
 set -euo pipefail
@@ -9,16 +11,31 @@ set -euo pipefail
 . "$(dirname "$0")/lib.sh"
 
 REINSTALL=0
+INSTALL_ONLY=0
+AVATAR=""
 for a in "$@"; do
   case "$a" in
     --verifier) CHECK_ONLY=1 ;;
+    --installer) INSTALL_ONLY=1 ;;
     --reinstaller) REINSTALL=1 ;;
-    -h|--help) sed -n '2,6p' "$0"; exit 0 ;;
-    *) die "option inconnue : $a (voir : bash scripts/lancer.sh --help)" ;;
+    -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+    -*) die "option inconnue : $a (voir : bash scripts/lancer.sh --help)" ;;
+    *) [ -z "$AVATAR" ] || die "donnez une seule photo (ou un seul ZIP d'avatar)"
+       AVATAR="$a" ;;
   esac
 done
 export CHECK_ONLY
-WITH_EXPORT="${WITH_EXPORT:-1}"; export WITH_EXPORT
+WITH_EXPORT="${WITH_EXPORT:-1}"
+# Vérifié avant l'installation, qui est longue.
+if [ -n "$AVATAR" ]; then
+  [ -f "$AVATAR" ] || die "fichier introuvable : $AVATAR"
+  case "${AVATAR,,}" in
+    *.zip) ;;
+    *.jpg|*.jpeg|*.png|*.webp) WITH_EXPORT=1 ;;            # créer un avatar demande l'export
+    *) die "donnez une photo (.jpg, .png, .webp) ou un avatar (.zip), pas : $AVATAR" ;;
+  esac
+fi
+export WITH_EXPORT
 LAM="$VENDOR/LAM"
 step() { printf '\n[%s] %s\n' "$1" "$2"; }
 
@@ -135,6 +152,7 @@ if [ "$need_setup" = 1 ]; then
 fi
 
 if [ "$CHECK_ONLY" = 1 ]; then
+  [ -f "$VENDOR/OpenAvatarChat/.installe_lecture" ] || todo "voix et page de lecture à installer dans vendor/OpenAvatarChat"
   echo
   if [ "${#BLOCKED[@]}" -gt 0 ]; then
     say "À régler vous-même avant de lancer :"; printf '  - %s\n' "${BLOCKED[@]}"
@@ -143,7 +161,7 @@ if [ "$CHECK_ONLY" = 1 ]; then
   elif [ "${#PENDING[@]}" -gt 0 ]; then
     say "Rien ne bloque. bash scripts/lancer.sh installera :"; printf '  - %s\n' "${PENDING[@]}"
   else
-    say "Tout est prêt : bash scripts/lancer.sh lance directement l'interface."
+    say "Tout est prêt : bash scripts/lancer.sh ma_photo.jpg ouvre directement la page."
   fi
   exit 0
 fi
@@ -153,6 +171,6 @@ if [ "$need_setup" = 1 ]; then
   WITH_EXPORT="$WITH_EXPORT" bash "$ROOT/scripts/setup_lam.sh"
 fi
 
+[ "$INSTALL_ONLY" = 0 ] || exit 0
 echo
-say "Lancement de l'interface. Ouvrez l'adresse affichée (en général http://127.0.0.1:7860). Ctrl+C pour arrêter."
-exec bash "$ROOT/scripts/run_demo.sh"
+exec bash "$ROOT/scripts/lecture.sh" ${AVATAR:+"$AVATAR"}
