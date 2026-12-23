@@ -3,9 +3,12 @@
 Prototype de test : une photo de visage → un avatar 3D photoréaliste animé,
 avec [LAM](https://github.com/aigc3d/LAM).
 
-> État des essais : sur un portable RTX 4000 Ada (Ubuntu récent, CUDA 13.3 installé), la vérification, l'installation de CUDA 12.1 et
-> le téléchargement de PyTorch ont fonctionné. La compilation de `pytorch3d` a échoué (en-têtes CUDA 12.1 et glibc récente) : c'est corrigé
-> et le correctif a été reproduit et vérifié sans GPU, mais la compilation complète de LAM et l'interface n'ont pas encore tourné.
+> Essais : la vérification, l'installation de CUDA 12.1 et le téléchargement de PyTorch ont été essayés ; la compilation complète
+> de LAM et l'interface n'ont pas encore été vérifiées sur GPU.
+
+## Prérequis
+
+- VRAM : **12 Go** (valeur visée ; LAM ne publie pas de minimum exact).
 
 ## Lancer
 
@@ -22,7 +25,7 @@ Ouvrez l'adresse affichée (en général http://127.0.0.1:7860).
 Ce qu'elle contrôle ou installe, dans l'ordre :
 
 1. **Système** : Linux ou WSL2.
-2. **GPU** : `nvidia-smi` voit un GPU, pilote 525 ou plus (c'est à vous de l'installer, par exemple `sudo ubuntu-drivers install`).
+2. **GPU** : `nvidia-smi` voit un GPU d'au moins 12 Go de VRAM, pilote 525 ou plus (c'est à vous de l'installer, par exemple `sudo ubuntu-drivers install`).
 3. **Paquets** (Debian/Ubuntu, via `sudo apt`, mot de passe demandé) : `git`, `wget`, `curl`, `build-essential`, bibliothèques de Blender.
 4. **uv** : installé dans `~/.local/bin` s'il manque.
 5. **CUDA Toolkit 12.x ou 11.8 et compilateur** : voir ci-dessous.
