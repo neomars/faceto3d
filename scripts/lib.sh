@@ -76,23 +76,27 @@ find_cuda() {
   return 1
 }
 
+# ensure_micromamba : télécharge dans vendor/ micromamba, qui installe des paquets conda sans root
+ensure_micromamba() {
+  command -v wget >/dev/null || die "wget est nécessaire (sudo apt install wget)"
+  local mm="$VENDOR/micromamba"
+  mkdir -p "$VENDOR"
+  export MAMBA_ROOT_PREFIX="$VENDOR/mamba"
+  [ ! -x "$mm" ] || return 0
+  say "  → téléchargement de micromamba (≈ 19 Mo)"
+  wget -q --show-progress -O "$mm.part" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64 \
+    || { rm -f "$mm.part"; die "téléchargement de micromamba impossible (réseau ? github.com bloqué ?)"; }
+  chmod +x "$mm.part" && mv "$mm.part" "$mm"
+}
+
 # install_cuda_local : CUDA Toolkit 12.1 dans vendor/cuda-12.1, sans root ni installateur NVIDIA (micromamba + canal conda de NVIDIA).
 # Le CUDA du système n'est pas touché. ≈ 1 Go à télécharger, ≈ 1,8 Go sur le disque.
 install_cuda_local() {
   [ "$(uname -m)" = x86_64 ] || die "l'installation automatique de CUDA ne prend en charge que x86_64 (ici : $(uname -m)). Installez un CUDA Toolkit 12.x et mettez nvcc dans le PATH."
-  command -v wget >/dev/null || die "wget est nécessaire (sudo apt install wget)"
-  local mm="$VENDOR/micromamba"
-  mkdir -p "$VENDOR"
-  if [ ! -x "$mm" ]; then
-    say "  → téléchargement de micromamba (≈ 19 Mo)"
-    wget -q --show-progress -O "$mm.part" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64 \
-      || { rm -f "$mm.part"; die "téléchargement de micromamba impossible (réseau ? github.com bloqué ?)"; }
-    chmod +x "$mm.part" && mv "$mm.part" "$mm"
-  fi
-  export MAMBA_ROOT_PREFIX="$VENDOR/mamba"
+  ensure_micromamba
   rm -rf "$VENDOR_CUDA"                                   # reste d'une installation interrompue
   say "  → installation de CUDA Toolkit 12.1 dans $VENDOR_CUDA (≈ 1 Go, quelques minutes)"
-  "$mm" create -y --no-rc -p "$VENDOR_CUDA" -c nvidia/label/cuda-12.1.0 -c conda-forge \
+  "$VENDOR/micromamba" create -y --no-rc -p "$VENDOR_CUDA" -c nvidia/label/cuda-12.1.0 -c conda-forge \
       cuda-nvcc=12.1 cuda-cudart-dev=12.1 cuda-cudart-static=12.1 cuda-cccl=12.1 cuda-profiler-api=12.1 cuda-nvrtc-dev=12.1 \
       libcublas-dev libcusparse-dev libcusolver-dev libcurand-dev libcufft-dev \
     || { rm -rf "$VENDOR_CUDA"; die "l'installation de CUDA 12.1 a échoué (réseau ? espace disque ?)"; }
@@ -223,4 +227,28 @@ except PackageNotFoundError: sys.exit(0)'; then
   fi
   say "  → Starlette 1.x est trop récent pour Gradio 3.44.3 : installation d'une version antérieure à 1.0"
   pip install -q "starlette<1.0" || die "impossible d'installer starlette<1.0 (réseau ?) ; sans lui l'interface ne démarre pas (erreur « localhost is not accessible »)"
+}
+
+# ---- FBX SDK -----------------------------------------------------------------------------------------------------------------------
+# Le module « fbx » d'Autodesk, qui sert à l'export de l'avatar, a besoin de libxml2.so.2. Des distributions récentes ne fournissent
+# plus que libxml2.so.16 : on met alors libxml2 2.13 dans vendor/libxml2 (conda-forge, sans root), et talk/make_avatar.py la charge
+# avant le module.
+VENDOR_LIBXML2="$VENDOR/libxml2"
+
+# ensure_fbx : à appeler dans l'environnement Python de LAM (venv activé) ; arrête si le FBX SDK ne peut pas se charger
+ensure_fbx() {
+  local log library="$VENDOR_LIBXML2/lib/libxml2.so.2"
+  log="$(python -c 'import fbx' 2>&1)" && return 0
+  if [[ "$log" == *libxml2.so.2* ]]; then
+    if [ ! -f "$library" ]; then
+      say "  → le FBX SDK demande libxml2.so.2, absente de ce système : on en met une copie dans $VENDOR_LIBXML2"
+      ensure_micromamba
+      "$VENDOR/micromamba" create -y --no-rc -p "$VENDOR_LIBXML2" -c conda-forge 'libxml2=2.13' \
+        || { rm -rf "$VENDOR_LIBXML2"; die "installation de libxml2 impossible (réseau ? espace disque ?)"; }
+    fi
+    log="$(python -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1], mode=ctypes.RTLD_GLOBAL); import fbx' "$library" 2>&1)" \
+      && return 0
+  fi
+  printf '%s\n' "$log" >&2
+  die "le FBX SDK ne se charge pas : $(tail -n 1 <<<"$log")"
 }

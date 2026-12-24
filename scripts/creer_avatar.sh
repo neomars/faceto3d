@@ -27,6 +27,7 @@ if [ ! -f "$ZIP" ]; then
     source .venv/bin/activate
     # Le CUDA et le compilateur de l'installation : un module peut se compiler au premier usage.
     find_cuda && host_compiler || true
+    ensure_fbx                                 # aussi pour une installation faite avant cette vérification
     say "Création de l'avatar à partir de $PHOTO (sans vidéo)…"
     python "$ROOT/talk/make_avatar.py" "$PHOTO" "$ZIP" "$BLENDER"
   ) >&2                                   # la sortie standard ne porte que le chemin du ZIP

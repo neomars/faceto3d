@@ -49,6 +49,7 @@ if [ "${WITH_EXPORT:-0}" = "1" ]; then
   FBX=fbx-2020.3.4-cp310-cp310-manylinux1_x86_64.whl
   [ -f "$VENDOR/$FBX" ] || wget -O "$VENDOR/$FBX" "$OSS/$FBX"
   pip install "$VENDOR/$FBX" pathlib patool
+  ensure_fbx                                               # ajoute libxml2.so.2 si le système ne l'a plus (voir lib.sh)
 
   if [ ! -d "$VENDOR/blender-4.0.2-linux-x64" ]; then
     wget -O "$VENDOR/blender.tar.xz" \
